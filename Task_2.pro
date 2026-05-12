@@ -12,12 +12,14 @@ SOURCES += \
     canvas.cpp \
     main.cpp \
     mainwindow.cpp \
-    shape.cpp
+    shape.cpp \
+    shape_registry.cpp
 
 HEADERS += \
     canvas.h \
     mainwindow.h \
-    shape.h
+    shape.h \
+    shape_registry.h
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin

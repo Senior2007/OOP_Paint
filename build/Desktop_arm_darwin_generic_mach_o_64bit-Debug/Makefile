@@ -55,14 +55,18 @@ OBJECTS_DIR   = ./
 SOURCES       = ../../canvas.cpp \
 		../../main.cpp \
 		../../mainwindow.cpp \
-		../../shape.cpp moc_canvas.cpp \
-		moc_mainwindow.cpp
+		../../shape.cpp \
+		../../shape_registry.cpp moc_canvas.cpp \
+		moc_mainwindow.cpp \
+		moc_shape_registry.cpp
 OBJECTS       = canvas.o \
 		main.o \
 		mainwindow.o \
 		shape.o \
+		shape_registry.o \
 		moc_canvas.o \
-		moc_mainwindow.o
+		moc_mainwindow.o \
+		moc_shape_registry.o
 DIST          = /opt/homebrew/share/qt/mkspecs/features/spec_pre.prf \
 		/opt/homebrew/share/qt/mkspecs/features/device_config.prf \
 		/opt/homebrew/Cellar/qtbase/6.9.3_1/share/qt/mkspecs/common/unix.conf \
@@ -435,10 +439,12 @@ DIST          = /opt/homebrew/share/qt/mkspecs/features/spec_pre.prf \
 		/opt/homebrew/share/qt/mkspecs/features/lex.prf \
 		../../../../Task_2.pro ../../canvas.h \
 		../../mainwindow.h \
-		../../shape.h ../../canvas.cpp \
+		../../shape.h \
+		../../shape_registry.h ../../canvas.cpp \
 		../../main.cpp \
 		../../mainwindow.cpp \
-		../../shape.cpp
+		../../shape.cpp \
+		../../shape_registry.cpp
 QMAKE_TARGET  = Task_2
 DESTDIR       = 
 TARGET        = Task_2.app/Contents/MacOS/Task_2
@@ -1237,8 +1243,8 @@ distdir: FORCE
 	@test -d $(DISTDIR) || mkdir -p $(DISTDIR)
 	$(COPY_FILE) --parents $(DIST) $(DISTDIR)/
 	$(COPY_FILE) --parents /opt/homebrew/share/qt/mkspecs/features/data/dummy.cpp $(DISTDIR)/
-	$(COPY_FILE) --parents ../../canvas.h ../../mainwindow.h ../../shape.h $(DISTDIR)/
-	$(COPY_FILE) --parents ../../canvas.cpp ../../main.cpp ../../mainwindow.cpp ../../shape.cpp $(DISTDIR)/
+	$(COPY_FILE) --parents ../../canvas.h ../../mainwindow.h ../../shape.h ../../shape_registry.h $(DISTDIR)/
+	$(COPY_FILE) --parents ../../canvas.cpp ../../main.cpp ../../mainwindow.cpp ../../shape.cpp ../../shape_registry.cpp $(DISTDIR)/
 
 
 clean: compiler_clean 
@@ -1273,15 +1279,19 @@ compiler_moc_predefs_clean:
 moc_predefs.h: /opt/homebrew/share/qt/mkspecs/features/data/dummy.cpp
 	/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang++ -pipe -stdlib=libc++ -O2 -std=gnu++1z $(EXPORT_ARCH_ARGS) -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.2.sdk -mmacosx-version-min=14.0 -Wall -Wextra -dM -E -o moc_predefs.h /opt/homebrew/share/qt/mkspecs/features/data/dummy.cpp
 
-compiler_moc_header_make_all: moc_canvas.cpp moc_mainwindow.cpp
+compiler_moc_header_make_all: moc_canvas.cpp moc_mainwindow.cpp moc_shape_registry.cpp
 compiler_moc_header_clean:
-	-$(DEL_FILE) moc_canvas.cpp moc_mainwindow.cpp
+	-$(DEL_FILE) moc_canvas.cpp moc_mainwindow.cpp moc_shape_registry.cpp
 moc_canvas.cpp: ../../canvas.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QWidget \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qwidget.h \
 		../../shape.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QColor \
 		/opt/homebrew/lib/QtGui.framework/Headers/qcolor.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonArray \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonarray.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonobject.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QPainterPath \
 		/opt/homebrew/lib/QtGui.framework/Headers/qpainterpath.h \
 		/opt/homebrew/lib/QtCore.framework/Headers/QPointF \
@@ -1296,13 +1306,18 @@ moc_canvas.cpp: ../../canvas.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/qtransform.h \
 		/opt/homebrew/lib/QtCore.framework/Headers/QVector \
 		/opt/homebrew/lib/QtCore.framework/Headers/qvector.h \
+		../../shape_registry.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qobject.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QPluginLoader \
+		/opt/homebrew/lib/QtCore.framework/Headers/qpluginloader.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QStringList \
+		/opt/homebrew/lib/QtCore.framework/Headers/qstringlist.h \
 		moc_predefs.h \
 		/opt/homebrew/share/qt/libexec/moc
 	/opt/homebrew/share/qt/libexec/moc $(DEFINES) --include '/Users/senior/Desktop/BSUIR/1 курс/ОАиП/QT/BAaP/LabWork_1/Task_2/build/Desktop_arm_darwin_generic_mach_o_64bit-Debug/moc_predefs.h' -I/opt/homebrew/share/qt/mkspecs/macx-clang -I'/Users/senior/Desktop/BSUIR/1 курс/ОАиП/QT/BAaP/LabWork_1/Task_2' -I/opt/homebrew/lib/QtWidgets.framework/Headers -I/opt/homebrew/lib/QtGui.framework/Headers -I/opt/homebrew/lib/QtCore.framework/Headers -I. -I/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.2.sdk/usr/include/c++/v1 -I/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/16/include -I/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.2.sdk/usr/include -I/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/include -F/opt/homebrew/lib ../../canvas.h -o moc_canvas.cpp
 
 moc_mainwindow.cpp: ../../mainwindow.h \
-		/opt/homebrew/lib/QtGui.framework/Headers/QActionGroup \
-		/opt/homebrew/lib/QtGui.framework/Headers/qactiongroup.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QListWidget \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qlistwidget.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QMainWindow \
@@ -1311,14 +1326,55 @@ moc_mainwindow.cpp: ../../mainwindow.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qpushbutton.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QSpinBox \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qspinbox.h \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/QToolBar \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/qtoolbar.h \
 		../../canvas.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QWidget \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qwidget.h \
 		../../shape.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QColor \
 		/opt/homebrew/lib/QtGui.framework/Headers/qcolor.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonArray \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonarray.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonobject.h \
+		/opt/homebrew/lib/QtGui.framework/Headers/QPainterPath \
+		/opt/homebrew/lib/QtGui.framework/Headers/qpainterpath.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QPointF \
+		/opt/homebrew/lib/QtCore.framework/Headers/qpoint.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QRectF \
+		/opt/homebrew/lib/QtCore.framework/Headers/qrect.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QSet \
+		/opt/homebrew/lib/QtCore.framework/Headers/qset.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QString \
+		/opt/homebrew/lib/QtCore.framework/Headers/qstring.h \
+		/opt/homebrew/lib/QtGui.framework/Headers/QTransform \
+		/opt/homebrew/lib/QtGui.framework/Headers/qtransform.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QVector \
+		/opt/homebrew/lib/QtCore.framework/Headers/qvector.h \
+		../../shape_registry.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qobject.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QPluginLoader \
+		/opt/homebrew/lib/QtCore.framework/Headers/qpluginloader.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QStringList \
+		/opt/homebrew/lib/QtCore.framework/Headers/qstringlist.h \
+		moc_predefs.h \
+		/opt/homebrew/share/qt/libexec/moc
+	/opt/homebrew/share/qt/libexec/moc $(DEFINES) --include '/Users/senior/Desktop/BSUIR/1 курс/ОАиП/QT/BAaP/LabWork_1/Task_2/build/Desktop_arm_darwin_generic_mach_o_64bit-Debug/moc_predefs.h' -I/opt/homebrew/share/qt/mkspecs/macx-clang -I'/Users/senior/Desktop/BSUIR/1 курс/ОАиП/QT/BAaP/LabWork_1/Task_2' -I/opt/homebrew/lib/QtWidgets.framework/Headers -I/opt/homebrew/lib/QtGui.framework/Headers -I/opt/homebrew/lib/QtCore.framework/Headers -I. -I/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.2.sdk/usr/include/c++/v1 -I/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/16/include -I/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.2.sdk/usr/include -I/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/include -F/opt/homebrew/lib ../../mainwindow.h -o moc_mainwindow.cpp
+
+moc_shape_registry.cpp: ../../shape_registry.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qobject.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QPluginLoader \
+		/opt/homebrew/lib/QtCore.framework/Headers/qpluginloader.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QStringList \
+		/opt/homebrew/lib/QtCore.framework/Headers/qstringlist.h \
+		../../shape.h \
+		/opt/homebrew/lib/QtGui.framework/Headers/QColor \
+		/opt/homebrew/lib/QtGui.framework/Headers/qcolor.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonArray \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonarray.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonobject.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QPainterPath \
 		/opt/homebrew/lib/QtGui.framework/Headers/qpainterpath.h \
 		/opt/homebrew/lib/QtCore.framework/Headers/QPointF \
@@ -1335,7 +1391,7 @@ moc_mainwindow.cpp: ../../mainwindow.h \
 		/opt/homebrew/lib/QtCore.framework/Headers/qvector.h \
 		moc_predefs.h \
 		/opt/homebrew/share/qt/libexec/moc
-	/opt/homebrew/share/qt/libexec/moc $(DEFINES) --include '/Users/senior/Desktop/BSUIR/1 курс/ОАиП/QT/BAaP/LabWork_1/Task_2/build/Desktop_arm_darwin_generic_mach_o_64bit-Debug/moc_predefs.h' -I/opt/homebrew/share/qt/mkspecs/macx-clang -I'/Users/senior/Desktop/BSUIR/1 курс/ОАиП/QT/BAaP/LabWork_1/Task_2' -I/opt/homebrew/lib/QtWidgets.framework/Headers -I/opt/homebrew/lib/QtGui.framework/Headers -I/opt/homebrew/lib/QtCore.framework/Headers -I. -I/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.2.sdk/usr/include/c++/v1 -I/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/16/include -I/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.2.sdk/usr/include -I/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/include -F/opt/homebrew/lib ../../mainwindow.h -o moc_mainwindow.cpp
+	/opt/homebrew/share/qt/libexec/moc $(DEFINES) --include '/Users/senior/Desktop/BSUIR/1 курс/ОАиП/QT/BAaP/LabWork_1/Task_2/build/Desktop_arm_darwin_generic_mach_o_64bit-Debug/moc_predefs.h' -I/opt/homebrew/share/qt/mkspecs/macx-clang -I'/Users/senior/Desktop/BSUIR/1 курс/ОАиП/QT/BAaP/LabWork_1/Task_2' -I/opt/homebrew/lib/QtWidgets.framework/Headers -I/opt/homebrew/lib/QtGui.framework/Headers -I/opt/homebrew/lib/QtCore.framework/Headers -I. -I/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.2.sdk/usr/include/c++/v1 -I/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/16/include -I/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.2.sdk/usr/include -I/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/include -F/opt/homebrew/lib ../../shape_registry.h -o moc_shape_registry.cpp
 
 compiler_moc_objc_header_make_all:
 compiler_moc_objc_header_clean:
@@ -1361,6 +1417,10 @@ canvas.o: ../../canvas.cpp ../../canvas.h \
 		../../shape.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QColor \
 		/opt/homebrew/lib/QtGui.framework/Headers/qcolor.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonArray \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonarray.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonobject.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QPainterPath \
 		/opt/homebrew/lib/QtGui.framework/Headers/qpainterpath.h \
 		/opt/homebrew/lib/QtCore.framework/Headers/QPointF \
@@ -1375,8 +1435,21 @@ canvas.o: ../../canvas.cpp ../../canvas.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/qtransform.h \
 		/opt/homebrew/lib/QtCore.framework/Headers/QVector \
 		/opt/homebrew/lib/QtCore.framework/Headers/qvector.h \
+		../../shape_registry.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qobject.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QPluginLoader \
+		/opt/homebrew/lib/QtCore.framework/Headers/qpluginloader.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QStringList \
+		/opt/homebrew/lib/QtCore.framework/Headers/qstringlist.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QFile \
+		/opt/homebrew/lib/QtCore.framework/Headers/qfile.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonDocument \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsondocument.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QKeyEvent \
 		/opt/homebrew/lib/QtGui.framework/Headers/qevent.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QLineF \
+		/opt/homebrew/lib/QtCore.framework/Headers/qline.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QMouseEvent \
 		/opt/homebrew/lib/QtGui.framework/Headers/QPainter \
 		/opt/homebrew/lib/QtGui.framework/Headers/qpainter.h \
@@ -1387,8 +1460,6 @@ canvas.o: ../../canvas.cpp ../../canvas.h \
 main.o: ../../main.cpp /opt/homebrew/lib/QtWidgets.framework/Headers/QApplication \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qapplication.h \
 		../../mainwindow.h \
-		/opt/homebrew/lib/QtGui.framework/Headers/QActionGroup \
-		/opt/homebrew/lib/QtGui.framework/Headers/qactiongroup.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QListWidget \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qlistwidget.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QMainWindow \
@@ -1397,49 +1468,16 @@ main.o: ../../main.cpp /opt/homebrew/lib/QtWidgets.framework/Headers/QApplicatio
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qpushbutton.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QSpinBox \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qspinbox.h \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/QToolBar \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/qtoolbar.h \
 		../../canvas.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QWidget \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qwidget.h \
 		../../shape.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QColor \
 		/opt/homebrew/lib/QtGui.framework/Headers/qcolor.h \
-		/opt/homebrew/lib/QtGui.framework/Headers/QPainterPath \
-		/opt/homebrew/lib/QtGui.framework/Headers/qpainterpath.h \
-		/opt/homebrew/lib/QtCore.framework/Headers/QPointF \
-		/opt/homebrew/lib/QtCore.framework/Headers/qpoint.h \
-		/opt/homebrew/lib/QtCore.framework/Headers/QRectF \
-		/opt/homebrew/lib/QtCore.framework/Headers/qrect.h \
-		/opt/homebrew/lib/QtCore.framework/Headers/QSet \
-		/opt/homebrew/lib/QtCore.framework/Headers/qset.h \
-		/opt/homebrew/lib/QtCore.framework/Headers/QString \
-		/opt/homebrew/lib/QtCore.framework/Headers/qstring.h \
-		/opt/homebrew/lib/QtGui.framework/Headers/QTransform \
-		/opt/homebrew/lib/QtGui.framework/Headers/qtransform.h \
-		/opt/homebrew/lib/QtCore.framework/Headers/QVector \
-		/opt/homebrew/lib/QtCore.framework/Headers/qvector.h
-	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o main.o ../../main.cpp
-
-mainwindow.o: ../../mainwindow.cpp ../../mainwindow.h \
-		/opt/homebrew/lib/QtGui.framework/Headers/QActionGroup \
-		/opt/homebrew/lib/QtGui.framework/Headers/qactiongroup.h \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/QListWidget \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/qlistwidget.h \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/QMainWindow \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/qmainwindow.h \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/QPushButton \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/qpushbutton.h \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/QSpinBox \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/qspinbox.h \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/QToolBar \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/qtoolbar.h \
-		../../canvas.h \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/QWidget \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/qwidget.h \
-		../../shape.h \
-		/opt/homebrew/lib/QtGui.framework/Headers/QColor \
-		/opt/homebrew/lib/QtGui.framework/Headers/qcolor.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonArray \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonarray.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonobject.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QPainterPath \
 		/opt/homebrew/lib/QtGui.framework/Headers/qpainterpath.h \
 		/opt/homebrew/lib/QtCore.framework/Headers/QPointF \
@@ -1454,9 +1492,62 @@ mainwindow.o: ../../mainwindow.cpp ../../mainwindow.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/qtransform.h \
 		/opt/homebrew/lib/QtCore.framework/Headers/QVector \
 		/opt/homebrew/lib/QtCore.framework/Headers/qvector.h \
+		../../shape_registry.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qobject.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QPluginLoader \
+		/opt/homebrew/lib/QtCore.framework/Headers/qpluginloader.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QStringList \
+		/opt/homebrew/lib/QtCore.framework/Headers/qstringlist.h
+	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o main.o ../../main.cpp
+
+mainwindow.o: ../../mainwindow.cpp ../../mainwindow.h \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/QListWidget \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/qlistwidget.h \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/QMainWindow \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/qmainwindow.h \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/QPushButton \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/qpushbutton.h \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/QSpinBox \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/qspinbox.h \
+		../../canvas.h \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/QWidget \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/qwidget.h \
+		../../shape.h \
+		/opt/homebrew/lib/QtGui.framework/Headers/QColor \
+		/opt/homebrew/lib/QtGui.framework/Headers/qcolor.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonArray \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonarray.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonobject.h \
+		/opt/homebrew/lib/QtGui.framework/Headers/QPainterPath \
+		/opt/homebrew/lib/QtGui.framework/Headers/qpainterpath.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QPointF \
+		/opt/homebrew/lib/QtCore.framework/Headers/qpoint.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QRectF \
+		/opt/homebrew/lib/QtCore.framework/Headers/qrect.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QSet \
+		/opt/homebrew/lib/QtCore.framework/Headers/qset.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QString \
+		/opt/homebrew/lib/QtCore.framework/Headers/qstring.h \
+		/opt/homebrew/lib/QtGui.framework/Headers/QTransform \
+		/opt/homebrew/lib/QtGui.framework/Headers/qtransform.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QVector \
+		/opt/homebrew/lib/QtCore.framework/Headers/qvector.h \
+		../../shape_registry.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qobject.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QPluginLoader \
+		/opt/homebrew/lib/QtCore.framework/Headers/qpluginloader.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QStringList \
+		/opt/homebrew/lib/QtCore.framework/Headers/qstringlist.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QColorDialog \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qcolordialog.h \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/QComboBox \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/qcombobox.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QDoubleSpinBox \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/QFileDialog \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/qfiledialog.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QFormLayout \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qformlayout.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QGridLayout \
@@ -1465,20 +1556,23 @@ mainwindow.o: ../../mainwindow.cpp ../../mainwindow.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qgroupbox.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QHBoxLayout \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/qboxlayout.h \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/QLabel \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/qlabel.h \
-		/opt/homebrew/lib/QtGui.framework/Headers/QShortcut \
-		/opt/homebrew/lib/QtGui.framework/Headers/qshortcut.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonDocument \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsondocument.h \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/QMessageBox \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/qmessagebox.h \
 		/opt/homebrew/lib/QtCore.framework/Headers/QSignalBlocker \
-		/opt/homebrew/lib/QtCore.framework/Headers/qobject.h \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/QToolButton \
-		/opt/homebrew/lib/QtWidgets.framework/Headers/qtoolbutton.h \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/QToolBar \
+		/opt/homebrew/lib/QtWidgets.framework/Headers/qtoolbar.h \
 		/opt/homebrew/lib/QtWidgets.framework/Headers/QVBoxLayout
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o mainwindow.o ../../mainwindow.cpp
 
 shape.o: ../../shape.cpp ../../shape.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QColor \
 		/opt/homebrew/lib/QtGui.framework/Headers/qcolor.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonArray \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonarray.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonobject.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QPainterPath \
 		/opt/homebrew/lib/QtGui.framework/Headers/qpainterpath.h \
 		/opt/homebrew/lib/QtCore.framework/Headers/QPointF \
@@ -1493,18 +1587,55 @@ shape.o: ../../shape.cpp ../../shape.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/qtransform.h \
 		/opt/homebrew/lib/QtCore.framework/Headers/QVector \
 		/opt/homebrew/lib/QtCore.framework/Headers/qvector.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonValue \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonvalue.h \
 		/opt/homebrew/lib/QtGui.framework/Headers/QPainterPathStroker \
-		/opt/homebrew/lib/QtGui.framework/Headers/QPolygonF \
-		/opt/homebrew/lib/QtGui.framework/Headers/qpolygon.h \
 		/opt/homebrew/lib/QtCore.framework/Headers/QUuid \
 		/opt/homebrew/lib/QtCore.framework/Headers/quuid.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o shape.o ../../shape.cpp
+
+shape_registry.o: ../../shape_registry.cpp ../../shape_registry.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qobject.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QPluginLoader \
+		/opt/homebrew/lib/QtCore.framework/Headers/qpluginloader.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QStringList \
+		/opt/homebrew/lib/QtCore.framework/Headers/qstringlist.h \
+		../../shape.h \
+		/opt/homebrew/lib/QtGui.framework/Headers/QColor \
+		/opt/homebrew/lib/QtGui.framework/Headers/qcolor.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonArray \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonarray.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QJsonObject \
+		/opt/homebrew/lib/QtCore.framework/Headers/qjsonobject.h \
+		/opt/homebrew/lib/QtGui.framework/Headers/QPainterPath \
+		/opt/homebrew/lib/QtGui.framework/Headers/qpainterpath.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QPointF \
+		/opt/homebrew/lib/QtCore.framework/Headers/qpoint.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QRectF \
+		/opt/homebrew/lib/QtCore.framework/Headers/qrect.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QSet \
+		/opt/homebrew/lib/QtCore.framework/Headers/qset.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QString \
+		/opt/homebrew/lib/QtCore.framework/Headers/qstring.h \
+		/opt/homebrew/lib/QtGui.framework/Headers/QTransform \
+		/opt/homebrew/lib/QtGui.framework/Headers/qtransform.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QVector \
+		/opt/homebrew/lib/QtCore.framework/Headers/qvector.h \
+		/opt/homebrew/lib/QtCore.framework/Headers/QFileInfo \
+		/opt/homebrew/lib/QtCore.framework/Headers/qfileinfo.h \
+		/opt/homebrew/lib/QtGui.framework/Headers/QPolygonF \
+		/opt/homebrew/lib/QtGui.framework/Headers/qpolygon.h
+	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o shape_registry.o ../../shape_registry.cpp
 
 moc_canvas.o: moc_canvas.cpp 
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o moc_canvas.o moc_canvas.cpp
 
 moc_mainwindow.o: moc_mainwindow.cpp 
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o moc_mainwindow.o moc_mainwindow.cpp
+
+moc_shape_registry.o: moc_shape_registry.cpp 
+	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o moc_shape_registry.o moc_shape_registry.cpp
 
 ####### Install
 

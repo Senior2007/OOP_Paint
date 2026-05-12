@@ -1,6 +1,11 @@
 #include "canvas.h"
 
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QKeyEvent>
+#include <QLineF>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPen>
@@ -9,30 +14,20 @@
 
 namespace {
 
-bool isDragTool(ToolType tool) {
-    return tool == ToolType::Line
-        || tool == ToolType::Ellipse
-        || tool == ToolType::Rectangle;
-}
-
-bool isPointTool(ToolType tool) {
-    return tool == ToolType::Polyline
-        || tool == ToolType::Polygon;
-}
-
-bool shouldSkipDragShape(const Shape& shape) {
-    const QRectF bounds = shapeBounds(shape);
-    return bounds.width() < 2.0 && bounds.height() < 2.0;
-}
-
 QColor selectionColor() {
     return QColor(32, 106, 226);
 }
 
+bool shouldSkipShape(const Shape& shape) {
+    const QRectF bounds = shapeBounds(shape);
+    return bounds.width() < 2.0 && bounds.height() < 2.0;
+}
+
 } // namespace
 
-Canvas::Canvas(QWidget* parent)
-    : QWidget(parent) {
+Canvas::Canvas(ShapeRegistry* registry, QWidget* parent)
+    : QWidget(parent),
+      m_registry(registry) {
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     initializeDocument();
@@ -53,8 +48,8 @@ int Canvas::selectedCount() const {
 const Shape* Canvas::primarySelectedShape() const {
     for (auto layerIt = m_document.layers.crbegin(); layerIt != m_document.layers.crend(); ++layerIt) {
         for (auto shapeIt = layerIt->shapes.crbegin(); shapeIt != layerIt->shapes.crend(); ++shapeIt) {
-            if (m_document.selectedIds.contains((*shapeIt)->id())) {
-                return shapeIt->get();
+            if (m_document.selectedIds.contains(shapeIt->id)) {
+                return &(*shapeIt);
             }
         }
     }
@@ -65,8 +60,8 @@ ShapeStyle Canvas::currentStyle() const {
     return m_currentStyle;
 }
 
-ToolType Canvas::tool() const {
-    return m_tool;
+QString Canvas::currentToolId() const {
+    return m_currentToolId;
 }
 
 bool Canvas::canUndo() const {
@@ -77,15 +72,89 @@ bool Canvas::canRedo() const {
     return !m_redoStack.isEmpty();
 }
 
-void Canvas::setTool(ToolType tool) {
-    if (m_tool == tool) {
+bool Canvas::saveToFile(const QString& filePath, QString* errorMessage) const {
+    QFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        if (errorMessage) {
+            *errorMessage = file.errorString();
+        }
+        return false;
+    }
+
+    const QJsonDocument document(serializeDocument());
+    const qint64 written = file.write(document.toJson(QJsonDocument::Indented));
+    if (written < 0) {
+        if (errorMessage) {
+            *errorMessage = file.errorString();
+        }
+        return false;
+    }
+    return true;
+}
+
+bool Canvas::loadFromFile(const QString& filePath, QStringList* skippedTypes, QString* errorMessage) {
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        if (errorMessage) {
+            *errorMessage = file.errorString();
+        }
+        return false;
+    }
+
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        if (errorMessage) {
+            *errorMessage = parseError.error == QJsonParseError::NoError
+                ? QStringLiteral("Файл не содержит корректный JSON-объект.")
+                : parseError.errorString();
+        }
+        return false;
+    }
+
+    DocumentState before = m_document;
+    QStringList localSkipped;
+    if (!deserializeDocument(document.object(), &localSkipped, errorMessage)) {
+        return false;
+    }
+
+    if (skippedTypes) {
+        *skippedTypes = localSkipped;
+    }
+
+    pushUndoState(before);
+    emitDocumentSignals();
+    emitSelectionSignals();
+    return true;
+}
+
+void Canvas::setSelectMode() {
+    if (m_currentToolId.isEmpty()) {
+        return;
+    }
+    cancelDraft();
+    m_currentToolId.clear();
+    emit activeToolChanged(m_currentToolId);
+    update();
+}
+
+void Canvas::setTool(const QString& typeId) {
+    if (typeId.isEmpty()) {
+        setSelectMode();
+        return;
+    }
+
+    if (!m_registry || !m_registry->definition(typeId)) {
+        return;
+    }
+
+    if (m_currentToolId == typeId) {
         return;
     }
 
     cancelDraft();
-    m_dragMode = DragMode::None;
-    m_tool = tool;
-    emit activeToolChanged(m_tool);
+    m_currentToolId = typeId;
+    emit activeToolChanged(m_currentToolId);
     update();
 }
 
@@ -106,12 +175,10 @@ void Canvas::setStrokeColor(const QColor& color) {
     DocumentState before = m_document;
     bool changed = false;
     for (Shape* shape : selectedShapes()) {
-        ShapeStyle style = shape->style();
-        if (style.strokeColor == color) {
+        if (shape->style.strokeColor == color) {
             continue;
         }
-        style.strokeColor = color;
-        shape->setStyle(style);
+        shape->style.strokeColor = color;
         changed = true;
     }
     if (!changed) {
@@ -141,16 +208,10 @@ void Canvas::setFillColor(const QColor& color) {
     DocumentState before = m_document;
     bool changed = false;
     for (Shape* shape : selectedShapes()) {
-        if (!shapeSupportsFill(shape->kind())) {
+        if (!shape->supportsFill() || shape->style.fillColor == color) {
             continue;
         }
-
-        ShapeStyle style = shape->style();
-        if (style.fillColor == color) {
-            continue;
-        }
-        style.fillColor = color;
-        shape->setStyle(style);
+        shape->style.fillColor = color;
         changed = true;
     }
     if (!changed) {
@@ -177,12 +238,10 @@ void Canvas::setPenWidth(int width) {
     DocumentState before = m_document;
     bool changed = false;
     for (Shape* shape : selectedShapes()) {
-        ShapeStyle style = shape->style();
-        if (style.penWidth == width) {
+        if (shape->style.penWidth == width) {
             continue;
         }
-        style.penWidth = width;
-        shape->setStyle(style);
+        shape->style.penWidth = width;
         changed = true;
     }
     if (!changed) {
@@ -207,12 +266,13 @@ void Canvas::setSelectionScale(qreal sx, qreal sy) {
 
     sx = std::clamp(sx, 0.1, 20.0);
     sy = std::clamp(sy, 0.1, 20.0);
-    if (qFuzzyCompare(shape->scaleX(), sx) && qFuzzyCompare(shape->scaleY(), sy)) {
+    if (qFuzzyCompare(shape->scaleX, sx) && qFuzzyCompare(shape->scaleY, sy)) {
         return;
     }
 
     DocumentState before = m_document;
-    shape->setScale(sx, sy);
+    shape->scaleX = sx;
+    shape->scaleY = sy;
     pushUndoState(before);
     emitDocumentSignals();
     emitSelectionSignals();
@@ -226,10 +286,10 @@ void Canvas::setSelectionRotation(qreal degrees) {
     DocumentState before = m_document;
     bool changed = false;
     for (Shape* shape : selectedShapes()) {
-        if (qFuzzyCompare(shape->rotation() + 1.0, degrees + 1.0)) {
+        if (qFuzzyCompare(shape->rotation + 1.0, degrees + 1.0)) {
             continue;
         }
-        shape->setRotation(degrees);
+        shape->rotation = degrees;
         changed = true;
     }
     if (!changed) {
@@ -248,7 +308,7 @@ void Canvas::rotateSelectionBy(qreal deltaDegrees) {
 
     DocumentState before = m_document;
     for (Shape* shape : selectedShapes()) {
-        shape->rotateBy(deltaDegrees);
+        shape->rotation += deltaDegrees;
     }
     pushUndoState(before);
     emitDocumentSignals();
@@ -274,9 +334,9 @@ void Canvas::deleteSelection() {
 
     DocumentState before = m_document;
     for (LayerData& layer : m_document.layers) {
-        for (int index = static_cast<int>(layer.shapes.size()) - 1; index >= 0; --index) {
-            if (m_document.selectedIds.contains(layer.shapes[index]->id())) {
-                layer.shapes.erase(layer.shapes.begin() + index);
+        for (int index = layer.shapes.size() - 1; index >= 0; --index) {
+            if (m_document.selectedIds.contains(layer.shapes[index].id)) {
+                layer.shapes.removeAt(index);
             }
         }
     }
@@ -296,17 +356,17 @@ void Canvas::copySelection() {
     QSet<QString> newSelection;
 
     for (LayerData& layer : m_document.layers) {
-        const int originalSize = static_cast<int>(layer.shapes.size());
+        const int originalSize = layer.shapes.size();
         for (int index = 0; index < originalSize; ++index) {
-            if (!m_document.selectedIds.contains(layer.shapes[index]->id())) {
+            if (!m_document.selectedIds.contains(layer.shapes[index].id)) {
                 continue;
             }
 
-            std::unique_ptr<Shape> copy = layer.shapes[index]->clone();
-            copy->regenerateId();
-            copy->moveBy(QPointF(20, 20));
-            newSelection.insert(copy->id());
-            layer.shapes.push_back(std::move(copy));
+            Shape copy = layer.shapes[index];
+            copy.regenerateId();
+            copy.position += QPointF(20, 20);
+            newSelection.insert(copy.id);
+            layer.shapes.append(copy);
         }
     }
 
@@ -323,7 +383,7 @@ void Canvas::copySelection() {
 void Canvas::clearAll() {
     bool hasShapes = false;
     for (const LayerData& layer : m_document.layers) {
-        if (!layer.shapes.empty()) {
+        if (!layer.shapes.isEmpty()) {
             hasShapes = true;
             break;
         }
@@ -372,9 +432,11 @@ void Canvas::redo() {
 
 void Canvas::addLayer() {
     DocumentState before = m_document;
-    LayerData layer(createLayerName());
+    LayerData layer;
+    layer.id = createLayerId();
+    layer.name = createLayerName();
     m_document.activeLayerId = layer.id;
-    m_document.layers.append(std::move(layer));
+    m_document.layers.append(layer);
     pushUndoState(before);
     emitDocumentSignals();
     emitSelectionSignals();
@@ -387,22 +449,19 @@ void Canvas::removeActiveLayer() {
     }
 
     DocumentState before = m_document;
-    std::vector<std::unique_ptr<Shape>> movedShapes;
-    movedShapes.reserve(m_document.layers[removeIndex].shapes.size());
-    while (!m_document.layers[removeIndex].shapes.empty()) {
-        movedShapes.push_back(std::move(m_document.layers[removeIndex].shapes.back()));
-        m_document.layers[removeIndex].shapes.pop_back();
-    }
+    QVector<Shape> movedShapes = m_document.layers[removeIndex].shapes;
+    m_document.layers.removeAt(removeIndex);
 
-    m_document.layers.remove(removeIndex);
     if (m_document.layers.isEmpty()) {
-        LayerData fallback(createLayerName());
-        m_document.activeLayerId = fallback.id;
-        m_document.layers.append(std::move(fallback));
+        LayerData layer;
+        layer.id = createLayerId();
+        layer.name = createLayerName();
+        m_document.activeLayerId = layer.id;
+        m_document.layers.append(layer);
     } else {
         const int targetIndex = std::clamp(removeIndex - 1, 0, static_cast<int>(m_document.layers.size()) - 1);
-        for (std::unique_ptr<Shape>& shape : movedShapes) {
-            m_document.layers[targetIndex].shapes.push_back(std::move(shape));
+        for (const Shape& shape : movedShapes) {
+            m_document.layers[targetIndex].shapes.append(shape);
         }
         m_document.activeLayerId = m_document.layers[targetIndex].id;
     }
@@ -415,7 +474,7 @@ void Canvas::removeActiveLayer() {
 
 void Canvas::moveActiveLayerUp() {
     const int index = activeLayerIndex();
-    if (index < 0 || index >= static_cast<int>(m_document.layers.size()) - 1) {
+    if (index < 0 || index >= m_document.layers.size() - 1) {
         return;
     }
 
@@ -462,30 +521,28 @@ void Canvas::moveSelectionToActiveLayer() {
     }
 
     DocumentState before = m_document;
-    std::vector<std::unique_ptr<Shape>> movedShapes;
-
-    for (int layerIndex = 0; layerIndex < static_cast<int>(m_document.layers.size()); ++layerIndex) {
+    QVector<Shape> movedShapes;
+    for (int layerIndex = 0; layerIndex < m_document.layers.size(); ++layerIndex) {
         if (layerIndex == destinationIndex) {
             continue;
         }
 
         LayerData& layer = m_document.layers[layerIndex];
-        for (int index = static_cast<int>(layer.shapes.size()) - 1; index >= 0; --index) {
-            if (!m_document.selectedIds.contains(layer.shapes[index]->id())) {
+        for (int index = layer.shapes.size() - 1; index >= 0; --index) {
+            if (!m_document.selectedIds.contains(layer.shapes[index].id)) {
                 continue;
             }
-
-            movedShapes.push_back(std::move(layer.shapes[index]));
-            layer.shapes.erase(layer.shapes.begin() + index);
+            movedShapes.append(layer.shapes[index]);
+            layer.shapes.removeAt(index);
         }
     }
 
-    if (movedShapes.empty()) {
+    if (movedShapes.isEmpty()) {
         return;
     }
 
-    for (int index = static_cast<int>(movedShapes.size()) - 1; index >= 0; --index) {
-        m_document.layers[destinationIndex].shapes.push_back(std::move(movedShapes[index]));
+    for (int index = movedShapes.size() - 1; index >= 0; --index) {
+        m_document.layers[destinationIndex].shapes.append(movedShapes[index]);
     }
 
     pushUndoState(before);
@@ -501,20 +558,19 @@ void Canvas::paintEvent(QPaintEvent* event) {
     painter.fillRect(rect(), QColor(248, 249, 252));
 
     for (const LayerData& layer : m_document.layers) {
-        for (const std::unique_ptr<Shape>& shape : layer.shapes) {
-            const ShapeStyle style = shape->style();
-            QPen pen(style.strokeColor, style.penWidth);
+        for (const Shape& shape : layer.shapes) {
+            QPen pen(shape.style.strokeColor, shape.style.penWidth);
             pen.setCapStyle(Qt::RoundCap);
             pen.setJoinStyle(Qt::RoundJoin);
             painter.setPen(pen);
-            painter.setBrush(shapeSupportsFill(shape->kind()) ? QBrush(style.fillColor) : Qt::NoBrush);
-            painter.drawPath(shapePath(*shape));
+            painter.setBrush(shape.supportsFill() ? QBrush(shape.style.fillColor) : Qt::NoBrush);
+            painter.drawPath(shapePath(shape));
 
-            if (m_document.selectedIds.contains(shape->id())) {
+            if (m_document.selectedIds.contains(shape.id)) {
                 QPen selectionPen(selectionColor(), 1, Qt::DashLine);
                 painter.setPen(selectionPen);
                 painter.setBrush(Qt::NoBrush);
-                painter.drawRect(shapeBounds(*shape).adjusted(-4, -4, 4, 4));
+                painter.drawRect(shapeBounds(shape).adjusted(-4, -4, 4, 4));
             }
         }
     }
@@ -533,26 +589,28 @@ void Canvas::paintEvent(QPaintEvent* event) {
         painter.drawRect(m_rubberBandRect.normalized());
     }
 
-    if (m_dragMode == DragMode::DrawingDrag && isDragTool(m_tool)) {
-        std::unique_ptr<Shape> preview = createDragShape(m_tool, m_dragStartScene, m_previewScenePos, m_currentStyle);
-        if (preview) {
-            QPen pen(preview->style().strokeColor, preview->style().penWidth, Qt::DashLine);
-            pen.setCapStyle(Qt::RoundCap);
-            pen.setJoinStyle(Qt::RoundJoin);
-            painter.setPen(pen);
-            painter.setBrush(shapeSupportsFill(preview->kind()) ? QBrush(preview->style().fillColor) : Qt::NoBrush);
-            painter.drawPath(shapePath(*preview));
+    if (m_dragMode == DragMode::DrawingDrag && isDragTool()) {
+        const IShapeDefinition* definition = currentDefinition();
+        if (definition) {
+            const ShapeSeed seed = definition->createFromDrag(m_dragStartScene, m_previewScenePos);
+            if (seed.isValid()) {
+                const Shape preview = createShape(definition, seed);
+                QPen pen(preview.style.strokeColor, preview.style.penWidth, Qt::DashLine);
+                pen.setCapStyle(Qt::RoundCap);
+                pen.setJoinStyle(Qt::RoundJoin);
+                painter.setPen(pen);
+                painter.setBrush(preview.supportsFill() ? QBrush(preview.style.fillColor) : Qt::NoBrush);
+                painter.drawPath(shapePath(preview));
+            }
         }
     }
 
-    if (!m_draftPoints.isEmpty() && isPointTool(m_tool)) {
+    if (!m_draftPoints.isEmpty() && isPointTool()) {
         QPen pen(m_currentStyle.strokeColor, m_currentStyle.penWidth, Qt::DashLine);
         pen.setCapStyle(Qt::RoundCap);
         pen.setJoinStyle(Qt::RoundJoin);
         painter.setPen(pen);
-        painter.setBrush(shapeSupportsFill(m_tool == ToolType::Polygon ? ShapeKind::Polygon : ShapeKind::Polyline)
-                             ? QBrush(m_currentStyle.fillColor)
-                             : Qt::NoBrush);
+        painter.setBrush(Qt::NoBrush);
 
         QPainterPath previewPath;
         previewPath.moveTo(m_draftPoints.first());
@@ -560,9 +618,6 @@ void Canvas::paintEvent(QPaintEvent* event) {
             previewPath.lineTo(m_draftPoints[index]);
         }
         previewPath.lineTo(m_previewScenePos);
-        if (m_tool == ToolType::Polygon && m_draftPoints.size() > 1) {
-            previewPath.lineTo(m_draftPoints.first());
-        }
         painter.drawPath(previewPath);
     }
 }
@@ -572,7 +627,7 @@ void Canvas::mousePressEvent(QMouseEvent* event) {
     const QPointF scenePoint = event->pos();
     m_previewScenePos = scenePoint;
 
-    if (isPointTool(m_tool)) {
+    if (isPointTool()) {
         if (event->button() == Qt::RightButton) {
             finishPointDraft();
             return;
@@ -591,7 +646,7 @@ void Canvas::mousePressEvent(QMouseEvent* event) {
         return;
     }
 
-    if (isDragTool(m_tool)) {
+    if (isDragTool()) {
         m_dragMode = DragMode::DrawingDrag;
         m_dragStartScene = scenePoint;
         m_previewScenePos = scenePoint;
@@ -603,7 +658,7 @@ void Canvas::mousePressEvent(QMouseEvent* event) {
     const bool ctrlPressed = event->modifiers().testFlag(Qt::ControlModifier);
 
     if (hitShape) {
-        const QString hitId = hitShape->id();
+        const QString hitId = hitShape->id;
         if (ctrlPressed) {
             QSet<QString> ids = m_document.selectedIds;
             if (ids.contains(hitId)) {
@@ -661,7 +716,7 @@ void Canvas::mouseMoveEvent(QMouseEvent* event) {
         return;
     }
 
-    if (isPointTool(m_tool) && !m_draftPoints.isEmpty()) {
+    if (isPointTool() && !m_draftPoints.isEmpty()) {
         update();
     }
 }
@@ -671,14 +726,19 @@ void Canvas::mouseReleaseEvent(QMouseEvent* event) {
 
     if (m_dragMode == DragMode::DrawingDrag && event->button() == Qt::LeftButton) {
         m_dragMode = DragMode::None;
-        std::unique_ptr<Shape> shape = createDragShape(m_tool, m_dragStartScene, scenePoint, m_currentStyle);
-        if (shape && !shouldSkipDragShape(*shape) && activeLayer()) {
-            DocumentState before = m_document;
-            const QString newId = shape->id();
-            activeLayer()->shapes.push_back(std::move(shape));
-            selectOnly(newId);
-            pushUndoState(before);
-            emitDocumentSignals();
+        const IShapeDefinition* definition = currentDefinition();
+        if (definition && activeLayer()) {
+            const ShapeSeed seed = definition->createFromDrag(m_dragStartScene, scenePoint);
+            if (seed.isValid()) {
+                Shape shape = createShape(definition, seed);
+                if (!shouldSkipShape(shape)) {
+                    DocumentState before = m_document;
+                    activeLayer()->shapes.append(shape);
+                    selectOnly(shape.id);
+                    pushUndoState(before);
+                    emitDocumentSignals();
+                }
+            }
         }
         update();
         return;
@@ -703,9 +763,9 @@ void Canvas::mouseReleaseEvent(QMouseEvent* event) {
         QSet<QString> ids = event->modifiers().testFlag(Qt::ControlModifier) ? m_document.selectedIds : QSet<QString>();
 
         for (const LayerData& layer : m_document.layers) {
-            for (const std::unique_ptr<Shape>& shape : layer.shapes) {
-                if (selectionRect.intersects(shapeBounds(*shape))) {
-                    ids.insert(shape->id());
+            for (const Shape& shape : layer.shapes) {
+                if (selectionRect.intersects(shapeBounds(shape))) {
+                    ids.insert(shape.id);
                 }
             }
         }
@@ -716,7 +776,7 @@ void Canvas::mouseReleaseEvent(QMouseEvent* event) {
 }
 
 void Canvas::mouseDoubleClickEvent(QMouseEvent* event) {
-    if (!isPointTool(m_tool) || event->button() != Qt::LeftButton) {
+    if (!isPointTool() || event->button() != Qt::LeftButton) {
         return;
     }
 
@@ -747,7 +807,7 @@ void Canvas::keyPressEvent(QKeyEvent* event) {
         return;
     }
 
-    if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) && isPointTool(m_tool)) {
+    if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) && isPointTool()) {
         finishPointDraft();
         return;
     }
@@ -775,9 +835,11 @@ void Canvas::keyPressEvent(QKeyEvent* event) {
 void Canvas::initializeDocument() {
     m_document.layers.clear();
     m_document.selectedIds.clear();
-    LayerData layer(createLayerName());
+    LayerData layer;
+    layer.id = createLayerId();
+    layer.name = createLayerName();
     m_document.activeLayerId = layer.id;
-    m_document.layers.append(std::move(layer));
+    m_document.layers.append(layer);
 }
 
 void Canvas::sanitizeDocument() {
@@ -788,12 +850,15 @@ void Canvas::sanitizeDocument() {
 
     bool activeExists = false;
     QSet<QString> validIds;
-    for (const LayerData& layer : m_document.layers) {
+    for (LayerData& layer : m_document.layers) {
         if (layer.id == m_document.activeLayerId) {
             activeExists = true;
         }
-        for (const std::unique_ptr<Shape>& shape : layer.shapes) {
-            validIds.insert(shape->id());
+        for (Shape& shape : layer.shapes) {
+            shape.bindDefinition(m_registry ? m_registry->definition(shape.typeId) : nullptr);
+            if (shape.isValid()) {
+                validIds.insert(shape.id);
+            }
         }
     }
 
@@ -833,7 +898,7 @@ const LayerData* Canvas::activeLayer() const {
 }
 
 int Canvas::activeLayerIndex() const {
-    for (int index = 0; index < static_cast<int>(m_document.layers.size()); ++index) {
+    for (int index = 0; index < m_document.layers.size(); ++index) {
         if (m_document.layers[index].id == m_document.activeLayerId) {
             return index;
         }
@@ -843,9 +908,9 @@ int Canvas::activeLayerIndex() const {
 
 Shape* Canvas::findShapeById(const QString& id) {
     for (LayerData& layer : m_document.layers) {
-        for (const std::unique_ptr<Shape>& shape : layer.shapes) {
-            if (shape->id() == id) {
-                return shape.get();
+        for (Shape& shape : layer.shapes) {
+            if (shape.id == id) {
+                return &shape;
             }
         }
     }
@@ -854,20 +919,20 @@ Shape* Canvas::findShapeById(const QString& id) {
 
 const Shape* Canvas::findShapeById(const QString& id) const {
     for (const LayerData& layer : m_document.layers) {
-        for (const std::unique_ptr<Shape>& shape : layer.shapes) {
-            if (shape->id() == id) {
-                return shape.get();
+        for (const Shape& shape : layer.shapes) {
+            if (shape.id == id) {
+                return &shape;
             }
         }
     }
     return nullptr;
 }
 
-Shape* Canvas::topShapeAt(const QPointF& scenePoint) const {
-    for (auto layerIt = m_document.layers.crbegin(); layerIt != m_document.layers.crend(); ++layerIt) {
-        for (auto shapeIt = layerIt->shapes.crbegin(); shapeIt != layerIt->shapes.crend(); ++shapeIt) {
-            if (shapeContains(*(*shapeIt), scenePoint)) {
-                return shapeIt->get();
+Shape* Canvas::topShapeAt(const QPointF& scenePoint) {
+    for (auto layerIt = m_document.layers.rbegin(); layerIt != m_document.layers.rend(); ++layerIt) {
+        for (auto shapeIt = layerIt->shapes.rbegin(); shapeIt != layerIt->shapes.rend(); ++shapeIt) {
+            if (shapeContains(*shapeIt, scenePoint)) {
+                return &(*shapeIt);
             }
         }
     }
@@ -877,9 +942,9 @@ Shape* Canvas::topShapeAt(const QPointF& scenePoint) const {
 QVector<Shape*> Canvas::selectedShapes() {
     QVector<Shape*> shapes;
     for (LayerData& layer : m_document.layers) {
-        for (const std::unique_ptr<Shape>& shape : layer.shapes) {
-            if (m_document.selectedIds.contains(shape->id())) {
-                shapes.push_back(shape.get());
+        for (Shape& shape : layer.shapes) {
+            if (m_document.selectedIds.contains(shape.id)) {
+                shapes.append(&shape);
             }
         }
     }
@@ -889,9 +954,9 @@ QVector<Shape*> Canvas::selectedShapes() {
 QVector<const Shape*> Canvas::selectedShapes() const {
     QVector<const Shape*> shapes;
     for (const LayerData& layer : m_document.layers) {
-        for (const std::unique_ptr<Shape>& shape : layer.shapes) {
-            if (m_document.selectedIds.contains(shape->id())) {
-                shapes.push_back(shape.get());
+        for (const Shape& shape : layer.shapes) {
+            if (m_document.selectedIds.contains(shape.id)) {
+                shapes.append(&shape);
             }
         }
     }
@@ -965,7 +1030,13 @@ void Canvas::cancelDraft() {
 }
 
 void Canvas::finishPointDraft() {
-    if (!isPointTool(m_tool)) {
+    if (!isPointTool()) {
+        return;
+    }
+
+    const IShapeDefinition* definition = currentDefinition();
+    if (!definition || !activeLayer()) {
+        cancelDraft();
         return;
     }
 
@@ -974,28 +1045,156 @@ void Canvas::finishPointDraft() {
         points.removeLast();
     }
 
-    const int requiredPoints = m_tool == ToolType::Polyline ? 2 : 3;
-    if (points.size() < requiredPoints) {
+    if (points.size() < definition->minimumPointCount()) {
         cancelDraft();
         return;
     }
 
-    std::unique_ptr<Shape> shape = createPointShape(m_tool, points, m_currentStyle);
+    const ShapeSeed seed = definition->createFromPoints(points);
     cancelDraft();
-    if (!shape || !activeLayer()) {
+    if (!seed.isValid()) {
         return;
     }
 
     DocumentState before = m_document;
-    const QString newId = shape->id();
-    activeLayer()->shapes.push_back(std::move(shape));
-    selectOnly(newId);
+    Shape shape = createShape(definition, seed);
+    activeLayer()->shapes.append(shape);
+    selectOnly(shape.id);
     pushUndoState(before);
     emitDocumentSignals();
 }
 
 void Canvas::moveSelectedByInternal(const QPointF& delta) {
     for (Shape* shape : selectedShapes()) {
-        shape->moveBy(delta);
+        shape->position += delta;
     }
+}
+
+const IShapeDefinition* Canvas::currentDefinition() const {
+    return m_registry ? m_registry->definition(m_currentToolId) : nullptr;
+}
+
+bool Canvas::isSelectMode() const {
+    return m_currentToolId.isEmpty();
+}
+
+bool Canvas::isPointTool() const {
+    const IShapeDefinition* definition = currentDefinition();
+    return definition && definition->creationMode() == ShapeCreationMode::Points;
+}
+
+bool Canvas::isDragTool() const {
+    const IShapeDefinition* definition = currentDefinition();
+    return definition && definition->creationMode() == ShapeCreationMode::Drag;
+}
+
+Shape Canvas::createShape(const IShapeDefinition* definition, const ShapeSeed& seed) const {
+    Shape shape;
+    shape.id = createShapeId();
+    shape.typeId = definition ? definition->typeId() : QString();
+    shape.bindDefinition(definition);
+    shape.geometry = seed.geometry;
+    shape.position = seed.position;
+    shape.style = m_currentStyle;
+    return shape;
+}
+
+QJsonObject Canvas::serializeDocument() const {
+    QJsonObject root;
+    root["version"] = 1;
+    root["activeLayerId"] = m_document.activeLayerId;
+
+    QJsonArray layersArray;
+    for (const LayerData& layer : m_document.layers) {
+        QJsonObject layerObject;
+        layerObject["id"] = layer.id;
+        layerObject["name"] = layer.name;
+
+        QJsonArray shapesArray;
+        for (const Shape& shape : layer.shapes) {
+            QJsonObject shapeObject;
+            shapeObject["id"] = shape.id;
+            shapeObject["type"] = shape.typeId;
+            shapeObject["position"] = pointToJson(shape.position);
+            shapeObject["rotation"] = shape.rotation;
+            shapeObject["scaleX"] = shape.scaleX;
+            shapeObject["scaleY"] = shape.scaleY;
+            shapeObject["style"] = styleToJson(shape.style);
+            shapeObject["geometry"] = shape.geometry;
+            shapesArray.append(shapeObject);
+        }
+
+        layerObject["shapes"] = shapesArray;
+        layersArray.append(layerObject);
+    }
+
+    root["layers"] = layersArray;
+    return root;
+}
+
+bool Canvas::deserializeDocument(const QJsonObject& object, QStringList* skippedTypes, QString* errorMessage) {
+    if (object.value("version").toInt(-1) != 1 || !object.contains("layers")) {
+        if (errorMessage) {
+            *errorMessage = QStringLiteral("Неподдерживаемый формат файла.");
+        }
+        return false;
+    }
+
+    DocumentState nextDocument;
+    nextDocument.activeLayerId = object.value("activeLayerId").toString();
+
+    const QJsonArray layersArray = object.value("layers").toArray();
+    for (const QJsonValue& layerValue : layersArray) {
+        const QJsonObject layerObject = layerValue.toObject();
+        LayerData layer;
+        layer.id = layerObject.value("id").toString(createLayerId());
+        layer.name = layerObject.value("name").toString(QStringLiteral("Слой"));
+
+        const QJsonArray shapesArray = layerObject.value("shapes").toArray();
+        for (const QJsonValue& shapeValue : shapesArray) {
+            const QJsonObject shapeObject = shapeValue.toObject();
+            const QString typeId = shapeObject.value("type").toString();
+            const IShapeDefinition* definition = m_registry ? m_registry->definition(typeId) : nullptr;
+            if (!definition) {
+                if (skippedTypes) {
+                    skippedTypes->append(typeId);
+                }
+                continue;
+            }
+
+            ShapeStyle style;
+            if (!styleFromJson(shapeObject.value("style").toObject(), &style)) {
+                continue;
+            }
+
+            Shape shape;
+            shape.id = shapeObject.value("id").toString(createShapeId());
+            shape.typeId = typeId;
+            shape.bindDefinition(definition);
+            shape.geometry = shapeObject.value("geometry").toObject();
+            shape.position = pointFromJson(shapeObject.value("position"));
+            shape.rotation = shapeObject.value("rotation").toDouble();
+            shape.scaleX = std::clamp(shapeObject.value("scaleX").toDouble(1.0), 0.1, 20.0);
+            shape.scaleY = std::clamp(shapeObject.value("scaleY").toDouble(1.0), 0.1, 20.0);
+            shape.style = style;
+
+            if (!shape.isValid()) {
+                continue;
+            }
+            layer.shapes.append(shape);
+        }
+
+        nextDocument.layers.append(layer);
+    }
+
+    if (nextDocument.layers.isEmpty()) {
+        if (errorMessage) {
+            *errorMessage = QStringLiteral("После загрузки не осталось ни одной корректной фигуры или слоя.");
+        }
+        return false;
+    }
+
+    m_document = nextDocument;
+    sanitizeDocument();
+    return true;
 }

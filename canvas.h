@@ -4,24 +4,28 @@
 #include <QWidget>
 
 #include "shape.h"
+#include "shape_registry.h"
 
 class Canvas : public QWidget {
     Q_OBJECT
 
 public:
-    explicit Canvas(QWidget* parent = nullptr);
+    explicit Canvas(ShapeRegistry* registry, QWidget* parent = nullptr);
 
     const QVector<LayerData>& layers() const;
     QString activeLayerId() const;
     int selectedCount() const;
     const Shape* primarySelectedShape() const;
     ShapeStyle currentStyle() const;
-    ToolType tool() const;
+    QString currentToolId() const;
     bool canUndo() const;
     bool canRedo() const;
+    bool saveToFile(const QString& filePath, QString* errorMessage = nullptr) const;
+    bool loadFromFile(const QString& filePath, QStringList* skippedTypes = nullptr, QString* errorMessage = nullptr);
 
 public slots:
-    void setTool(ToolType tool);
+    void setSelectMode();
+    void setTool(const QString& typeId);
     void setStrokeColor(const QColor& color);
     void setFillColor(const QColor& color);
     void setPenWidth(int width);
@@ -45,7 +49,7 @@ signals:
     void documentStateChanged();
     void selectionStateChanged();
     void historyStateChanged(bool canUndo, bool canRedo);
-    void activeToolChanged(ToolType tool);
+    void activeToolChanged(const QString& toolId);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -71,7 +75,7 @@ private:
     int activeLayerIndex() const;
     Shape* findShapeById(const QString& id);
     const Shape* findShapeById(const QString& id) const;
-    Shape* topShapeAt(const QPointF& scenePoint) const;
+    Shape* topShapeAt(const QPointF& scenePoint);
     QVector<Shape*> selectedShapes();
     QVector<const Shape*> selectedShapes() const;
     QRectF selectionBounds() const;
@@ -85,11 +89,19 @@ private:
     void cancelDraft();
     void finishPointDraft();
     void moveSelectedByInternal(const QPointF& delta);
+    const IShapeDefinition* currentDefinition() const;
+    bool isSelectMode() const;
+    bool isPointTool() const;
+    bool isDragTool() const;
+    Shape createShape(const IShapeDefinition* definition, const ShapeSeed& seed) const;
+    QJsonObject serializeDocument() const;
+    bool deserializeDocument(const QJsonObject& object, QStringList* skippedTypes, QString* errorMessage);
 
+    ShapeRegistry* m_registry = nullptr;
     DocumentState m_document;
     QVector<DocumentState> m_undoStack;
     QVector<DocumentState> m_redoStack;
-    ToolType m_tool = ToolType::Select;
+    QString m_currentToolId;
     ShapeStyle m_currentStyle;
     DragMode m_dragMode = DragMode::None;
     QPointF m_dragStartScene;

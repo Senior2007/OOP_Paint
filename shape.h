@@ -2,6 +2,8 @@
 #define SHAPE_H
 
 #include <QColor>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QPainterPath>
 #include <QPointF>
 #include <QRectF>
@@ -9,9 +11,6 @@
 #include <QString>
 #include <QTransform>
 #include <QVector>
-
-#include <memory>
-#include <vector>
 
 struct ShapeStyle {
     QColor strokeColor = Qt::black;
@@ -21,143 +20,60 @@ struct ShapeStyle {
 
 bool operator==(const ShapeStyle& lhs, const ShapeStyle& rhs);
 
-enum class ShapeKind {
-    Line,
-    Polyline,
-    Ellipse,
-    Rectangle,
-    Polygon
+enum class ShapeCreationMode {
+    Drag,
+    Points
 };
 
-enum class ToolType {
-    Select,
-    Line,
-    Polyline,
-    Ellipse,
-    Rectangle,
-    Polygon
+struct ShapeSeed {
+    QPointF position;
+    QJsonObject geometry;
+    bool isValid() const;
 };
+
+class IShapeDefinition {
+public:
+    virtual ~IShapeDefinition() = default;
+
+    virtual QString typeId() const = 0;
+    virtual QString displayName() const = 0;
+    virtual ShapeCreationMode creationMode() const = 0;
+    virtual int minimumPointCount() const = 0;
+    virtual bool supportsFill() const = 0;
+    virtual ShapeSeed createFromDrag(const QPointF& start, const QPointF& end) const = 0;
+    virtual ShapeSeed createFromPoints(const QVector<QPointF>& points) const = 0;
+    virtual bool isGeometryValid(const QJsonObject& geometry) const = 0;
+    virtual QPainterPath localPath(const QJsonObject& geometry) const = 0;
+};
+
+#define IShapeDefinition_iid "by.bsuir.codex.lab3.IShapeDefinition/1.0"
+Q_DECLARE_INTERFACE(IShapeDefinition, IShapeDefinition_iid)
 
 class Shape {
 public:
-    explicit Shape(const ShapeStyle& style = ShapeStyle());
-    virtual ~Shape() = default;
+    QString id;
+    QString typeId;
+    const IShapeDefinition* definition = nullptr;
+    QJsonObject geometry;
+    QPointF position;
+    qreal rotation = 0.0;
+    qreal scaleX = 1.0;
+    qreal scaleY = 1.0;
+    ShapeStyle style;
 
-    virtual ShapeKind kind() const = 0;
-    virtual QString displayName() const = 0;
-    virtual std::unique_ptr<Shape> clone() const = 0;
-    virtual QPainterPath localPath() const = 0;
-    virtual QRectF localGeometryBounds() const = 0;
-
-    QString id() const;
     void regenerateId();
-
-    ShapeStyle style() const;
-    void setStyle(const ShapeStyle& style);
-
-    QPointF position() const;
-    void setPosition(const QPointF& position);
-    void moveBy(const QPointF& delta);
-
-    qreal rotation() const;
-    void setRotation(qreal degrees);
-    void rotateBy(qreal deltaDegrees);
-
-    qreal scaleX() const;
-    qreal scaleY() const;
-    void setScale(qreal sx, qreal sy);
-
-protected:
-    QString m_id;
-    QPointF m_position;
-    qreal m_rotation = 0.0;
-    qreal m_scaleX = 1.0;
-    qreal m_scaleY = 1.0;
-    ShapeStyle m_style;
-};
-
-class LineShape final : public Shape {
-public:
-    LineShape(const QPointF& startScene, const QPointF& endScene, const ShapeStyle& style);
-
-    ShapeKind kind() const override;
-    QString displayName() const override;
-    std::unique_ptr<Shape> clone() const override;
-    QPainterPath localPath() const override;
-    QRectF localGeometryBounds() const override;
-
-private:
-    QPointF m_startLocal;
-    QPointF m_endLocal;
-};
-
-class PolylineShape final : public Shape {
-public:
-    PolylineShape(const QVector<QPointF>& scenePoints, const ShapeStyle& style);
-
-    ShapeKind kind() const override;
-    QString displayName() const override;
-    std::unique_ptr<Shape> clone() const override;
-    QPainterPath localPath() const override;
-    QRectF localGeometryBounds() const override;
-
-private:
-    QVector<QPointF> m_pointsLocal;
-};
-
-class PolygonShape final : public Shape {
-public:
-    PolygonShape(const QVector<QPointF>& scenePoints, const ShapeStyle& style);
-
-    ShapeKind kind() const override;
-    QString displayName() const override;
-    std::unique_ptr<Shape> clone() const override;
-    QPainterPath localPath() const override;
-    QRectF localGeometryBounds() const override;
-
-private:
-    QVector<QPointF> m_pointsLocal;
-};
-
-class RectangleShape final : public Shape {
-public:
-    RectangleShape(const QRectF& sceneRect, const ShapeStyle& style);
-
-    ShapeKind kind() const override;
-    QString displayName() const override;
-    std::unique_ptr<Shape> clone() const override;
-    QPainterPath localPath() const override;
-    QRectF localGeometryBounds() const override;
-
-private:
-    QRectF m_localRect;
-};
-
-class EllipseShape final : public Shape {
-public:
-    EllipseShape(const QRectF& sceneRect, const ShapeStyle& style);
-
-    ShapeKind kind() const override;
-    QString displayName() const override;
-    std::unique_ptr<Shape> clone() const override;
-    QPainterPath localPath() const override;
-    QRectF localGeometryBounds() const override;
-
-private:
-    QRectF m_localRect;
+    void bindDefinition(const IShapeDefinition* shapeDefinition);
+    QString displayName() const;
+    bool supportsFill() const;
+    bool isValid() const;
+    QPainterPath localPath() const;
+    QRectF localGeometryBounds() const;
 };
 
 struct LayerData {
     QString id;
     QString name;
-    std::vector<std::unique_ptr<Shape>> shapes;
-
-    LayerData();
-    explicit LayerData(const QString& layerName);
-    LayerData(const LayerData& other);
-    LayerData& operator=(const LayerData& other);
-    LayerData(LayerData&&) noexcept = default;
-    LayerData& operator=(LayerData&&) noexcept = default;
+    QVector<Shape> shapes;
 };
 
 struct DocumentState {
@@ -166,16 +82,21 @@ struct DocumentState {
     QSet<QString> selectedIds;
 };
 
+QJsonArray pointToJson(const QPointF& point);
+QPointF pointFromJson(const QJsonValue& value);
+QJsonArray pointsToJson(const QVector<QPointF>& points);
+QVector<QPointF> pointsFromJson(const QJsonValue& value);
+QJsonArray rectToJson(const QRectF& rect);
+QRectF rectFromJson(const QJsonValue& value);
+QJsonObject styleToJson(const ShapeStyle& style);
+bool styleFromJson(const QJsonObject& object, ShapeStyle* outStyle);
 QTransform shapeTransform(const Shape& shape);
 QPainterPath shapePath(const Shape& shape);
 QPainterPath shapeStrokePath(const Shape& shape, qreal extraPadding = 6.0);
 QRectF shapeBounds(const Shape& shape);
 bool shapeContains(const Shape& shape, const QPointF& scenePoint);
-bool shapeSupportsFill(ShapeKind kind);
-QString toolDisplayName(ToolType tool);
-QString shapeDisplayName(ShapeKind kind);
-std::unique_ptr<Shape> createDragShape(ToolType tool, const QPointF& start, const QPointF& end, const ShapeStyle& style);
-std::unique_ptr<Shape> createPointShape(ToolType tool, const QVector<QPointF>& points, const ShapeStyle& style);
 QSizeF effectiveShapeSize(const Shape& shape);
+QString createShapeId();
+QString createLayerId();
 
 #endif // SHAPE_H

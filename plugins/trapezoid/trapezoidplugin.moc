@@ -1,0 +1,135 @@
+/****************************************************************************
+** Meta object code from reading C++ file 'trapezoidplugin.cpp'
+**
+** Created by: The Qt Meta Object Compiler version 69 (Qt 6.9.3)
+**
+** WARNING! All changes made in this file will be lost!
+*****************************************************************************/
+
+#include <QtCore/qmetatype.h>
+#include <QtCore/qplugin.h>
+
+#include <QtCore/qtmochelpers.h>
+
+#include <memory>
+
+
+#include <QtCore/qxptype_traits.h>
+#if !defined(Q_MOC_OUTPUT_REVISION)
+#error "The header file 'trapezoidplugin.cpp' doesn't include <QObject>."
+#elif Q_MOC_OUTPUT_REVISION != 69
+#error "This file was generated using the moc from 6.9.3. It"
+#error "cannot be used with the include files from this version of Qt."
+#error "(The moc has changed too much.)"
+#endif
+
+#ifndef Q_CONSTINIT
+#define Q_CONSTINIT
+#endif
+
+QT_WARNING_PUSH
+QT_WARNING_DISABLE_DEPRECATED
+QT_WARNING_DISABLE_GCC("-Wuseless-cast")
+namespace {
+struct qt_meta_tag_ZN15TrapezoidPluginE_t {};
+} // unnamed namespace
+
+template <> constexpr inline auto TrapezoidPlugin::qt_create_metaobjectdata<qt_meta_tag_ZN15TrapezoidPluginE_t>()
+{
+    namespace QMC = QtMocConstants;
+    QtMocHelpers::StringRefStorage qt_stringData {
+        "TrapezoidPlugin"
+    };
+
+    QtMocHelpers::UintData qt_methods {
+    };
+    QtMocHelpers::UintData qt_properties {
+    };
+    QtMocHelpers::UintData qt_enums {
+    };
+    return QtMocHelpers::metaObjectData<TrapezoidPlugin, qt_meta_tag_ZN15TrapezoidPluginE_t>(QMC::MetaObjectFlag{}, qt_stringData,
+            qt_methods, qt_properties, qt_enums);
+}
+Q_CONSTINIT const QMetaObject TrapezoidPlugin::staticMetaObject = { {
+    QMetaObject::SuperData::link<QObject::staticMetaObject>(),
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN15TrapezoidPluginE_t>.stringdata,
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN15TrapezoidPluginE_t>.data,
+    qt_static_metacall,
+    nullptr,
+    qt_staticMetaObjectRelocatingContent<qt_meta_tag_ZN15TrapezoidPluginE_t>.metaTypes,
+    nullptr
+} };
+
+void TrapezoidPlugin::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, void **_a)
+{
+    auto *_t = static_cast<TrapezoidPlugin *>(_o);
+    (void)_t;
+    (void)_c;
+    (void)_id;
+    (void)_a;
+}
+
+const QMetaObject *TrapezoidPlugin::metaObject() const
+{
+    return QObject::d_ptr->metaObject ? QObject::d_ptr->dynamicMetaObject() : &staticMetaObject;
+}
+
+void *TrapezoidPlugin::qt_metacast(const char *_clname)
+{
+    if (!_clname) return nullptr;
+    if (!strcmp(_clname, qt_staticMetaObjectStaticContent<qt_meta_tag_ZN15TrapezoidPluginE_t>.strings))
+        return static_cast<void*>(this);
+    if (!strcmp(_clname, "IShapeDefinition"))
+        return static_cast< IShapeDefinition*>(this);
+    if (!strcmp(_clname, "by.bsuir.codex.lab3.IShapeDefinition/1.0"))
+        return static_cast< IShapeDefinition*>(this);
+    return QObject::qt_metacast(_clname);
+}
+
+int TrapezoidPlugin::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
+{
+    _id = QObject::qt_metacall(_c, _id, _a);
+    return _id;
+}
+
+#ifdef QT_MOC_EXPORT_PLUGIN_V2
+static constexpr unsigned char qt_pluginMetaDataV2_TrapezoidPlugin[] = {
+    0xbf, 
+    // "IID"
+    0x02,  0x78,  0x28,  'b',  'y',  '.',  'b',  's', 
+    'u',  'i',  'r',  '.',  'c',  'o',  'd',  'e', 
+    'x',  '.',  'l',  'a',  'b',  '3',  '.',  'I', 
+    'S',  'h',  'a',  'p',  'e',  'D',  'e',  'f', 
+    'i',  'n',  'i',  't',  'i',  'o',  'n',  '/', 
+    '1',  '.',  '0', 
+    // "className"
+    0x03,  0x6f,  'T',  'r',  'a',  'p',  'e',  'z', 
+    'o',  'i',  'd',  'P',  'l',  'u',  'g',  'i', 
+    'n', 
+    0xff, 
+};
+QT_MOC_EXPORT_PLUGIN_V2(TrapezoidPlugin, TrapezoidPlugin, qt_pluginMetaDataV2_TrapezoidPlugin)
+#else
+QT_PLUGIN_METADATA_SECTION
+Q_CONSTINIT static constexpr unsigned char qt_pluginMetaData_TrapezoidPlugin[] = {
+    'Q', 'T', 'M', 'E', 'T', 'A', 'D', 'A', 'T', 'A', ' ', '!',
+    // metadata version, Qt version, architectural requirements
+    0, QT_VERSION_MAJOR, QT_VERSION_MINOR, qPluginArchRequirements(),
+    0xbf, 
+    // "IID"
+    0x02,  0x78,  0x28,  'b',  'y',  '.',  'b',  's', 
+    'u',  'i',  'r',  '.',  'c',  'o',  'd',  'e', 
+    'x',  '.',  'l',  'a',  'b',  '3',  '.',  'I', 
+    'S',  'h',  'a',  'p',  'e',  'D',  'e',  'f', 
+    'i',  'n',  'i',  't',  'i',  'o',  'n',  '/', 
+    '1',  '.',  '0', 
+    // "className"
+    0x03,  0x6f,  'T',  'r',  'a',  'p',  'e',  'z', 
+    'o',  'i',  'd',  'P',  'l',  'u',  'g',  'i', 
+    'n', 
+    0xff, 
+};
+QT_MOC_EXPORT_PLUGIN(TrapezoidPlugin, TrapezoidPlugin)
+#endif  // QT_MOC_EXPORT_PLUGIN_V2
+
+QT_WARNING_POP

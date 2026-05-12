@@ -46,9 +46,10 @@ template <> constexpr inline auto Canvas::qt_create_metaobjectdata<qt_meta_tag_Z
         "canUndo",
         "canRedo",
         "activeToolChanged",
-        "ToolType",
-        "tool",
+        "toolId",
+        "setSelectMode",
         "setTool",
+        "typeId",
         "setStrokeColor",
         "color",
         "setFillColor",
@@ -88,65 +89,67 @@ template <> constexpr inline auto Canvas::qt_create_metaobjectdata<qt_meta_tag_Z
             { QMetaType::Bool, 5 }, { QMetaType::Bool, 6 },
         }}),
         // Signal 'activeToolChanged'
-        QtMocHelpers::SignalData<void(ToolType)>(7, 2, QMC::AccessPublic, QMetaType::Void, {{
-            { 0x80000000 | 8, 9 },
+        QtMocHelpers::SignalData<void(const QString &)>(7, 2, QMC::AccessPublic, QMetaType::Void, {{
+            { QMetaType::QString, 8 },
         }}),
+        // Slot 'setSelectMode'
+        QtMocHelpers::SlotData<void()>(9, 2, QMC::AccessPublic, QMetaType::Void),
         // Slot 'setTool'
-        QtMocHelpers::SlotData<void(ToolType)>(10, 2, QMC::AccessPublic, QMetaType::Void, {{
-            { 0x80000000 | 8, 9 },
+        QtMocHelpers::SlotData<void(const QString &)>(10, 2, QMC::AccessPublic, QMetaType::Void, {{
+            { QMetaType::QString, 11 },
         }}),
         // Slot 'setStrokeColor'
-        QtMocHelpers::SlotData<void(const QColor &)>(11, 2, QMC::AccessPublic, QMetaType::Void, {{
-            { QMetaType::QColor, 12 },
+        QtMocHelpers::SlotData<void(const QColor &)>(12, 2, QMC::AccessPublic, QMetaType::Void, {{
+            { QMetaType::QColor, 13 },
         }}),
         // Slot 'setFillColor'
-        QtMocHelpers::SlotData<void(const QColor &)>(13, 2, QMC::AccessPublic, QMetaType::Void, {{
-            { QMetaType::QColor, 12 },
+        QtMocHelpers::SlotData<void(const QColor &)>(14, 2, QMC::AccessPublic, QMetaType::Void, {{
+            { QMetaType::QColor, 13 },
         }}),
         // Slot 'setPenWidth'
-        QtMocHelpers::SlotData<void(int)>(14, 2, QMC::AccessPublic, QMetaType::Void, {{
-            { QMetaType::Int, 15 },
+        QtMocHelpers::SlotData<void(int)>(15, 2, QMC::AccessPublic, QMetaType::Void, {{
+            { QMetaType::Int, 16 },
         }}),
         // Slot 'setSelectionScale'
-        QtMocHelpers::SlotData<void(qreal, qreal)>(16, 2, QMC::AccessPublic, QMetaType::Void, {{
-            { QMetaType::QReal, 17 }, { QMetaType::QReal, 18 },
+        QtMocHelpers::SlotData<void(qreal, qreal)>(17, 2, QMC::AccessPublic, QMetaType::Void, {{
+            { QMetaType::QReal, 18 }, { QMetaType::QReal, 19 },
         }}),
         // Slot 'setSelectionRotation'
-        QtMocHelpers::SlotData<void(qreal)>(19, 2, QMC::AccessPublic, QMetaType::Void, {{
-            { QMetaType::QReal, 20 },
+        QtMocHelpers::SlotData<void(qreal)>(20, 2, QMC::AccessPublic, QMetaType::Void, {{
+            { QMetaType::QReal, 21 },
         }}),
         // Slot 'rotateSelectionBy'
-        QtMocHelpers::SlotData<void(qreal)>(21, 2, QMC::AccessPublic, QMetaType::Void, {{
-            { QMetaType::QReal, 22 },
+        QtMocHelpers::SlotData<void(qreal)>(22, 2, QMC::AccessPublic, QMetaType::Void, {{
+            { QMetaType::QReal, 23 },
         }}),
         // Slot 'moveSelectionBy'
-        QtMocHelpers::SlotData<void(int, int)>(23, 2, QMC::AccessPublic, QMetaType::Void, {{
-            { QMetaType::Int, 24 }, { QMetaType::Int, 25 },
+        QtMocHelpers::SlotData<void(int, int)>(24, 2, QMC::AccessPublic, QMetaType::Void, {{
+            { QMetaType::Int, 25 }, { QMetaType::Int, 26 },
         }}),
         // Slot 'deleteSelection'
-        QtMocHelpers::SlotData<void()>(26, 2, QMC::AccessPublic, QMetaType::Void),
-        // Slot 'copySelection'
         QtMocHelpers::SlotData<void()>(27, 2, QMC::AccessPublic, QMetaType::Void),
-        // Slot 'clearAll'
+        // Slot 'copySelection'
         QtMocHelpers::SlotData<void()>(28, 2, QMC::AccessPublic, QMetaType::Void),
-        // Slot 'undo'
+        // Slot 'clearAll'
         QtMocHelpers::SlotData<void()>(29, 2, QMC::AccessPublic, QMetaType::Void),
-        // Slot 'redo'
+        // Slot 'undo'
         QtMocHelpers::SlotData<void()>(30, 2, QMC::AccessPublic, QMetaType::Void),
-        // Slot 'addLayer'
+        // Slot 'redo'
         QtMocHelpers::SlotData<void()>(31, 2, QMC::AccessPublic, QMetaType::Void),
-        // Slot 'removeActiveLayer'
+        // Slot 'addLayer'
         QtMocHelpers::SlotData<void()>(32, 2, QMC::AccessPublic, QMetaType::Void),
-        // Slot 'moveActiveLayerUp'
+        // Slot 'removeActiveLayer'
         QtMocHelpers::SlotData<void()>(33, 2, QMC::AccessPublic, QMetaType::Void),
-        // Slot 'moveActiveLayerDown'
+        // Slot 'moveActiveLayerUp'
         QtMocHelpers::SlotData<void()>(34, 2, QMC::AccessPublic, QMetaType::Void),
+        // Slot 'moveActiveLayerDown'
+        QtMocHelpers::SlotData<void()>(35, 2, QMC::AccessPublic, QMetaType::Void),
         // Slot 'setActiveLayerById'
-        QtMocHelpers::SlotData<void(const QString &)>(35, 2, QMC::AccessPublic, QMetaType::Void, {{
-            { QMetaType::QString, 36 },
+        QtMocHelpers::SlotData<void(const QString &)>(36, 2, QMC::AccessPublic, QMetaType::Void, {{
+            { QMetaType::QString, 37 },
         }}),
         // Slot 'moveSelectionToActiveLayer'
-        QtMocHelpers::SlotData<void()>(37, 2, QMC::AccessPublic, QMetaType::Void),
+        QtMocHelpers::SlotData<void()>(38, 2, QMC::AccessPublic, QMetaType::Void),
     };
     QtMocHelpers::UintData qt_properties {
     };
@@ -173,26 +176,27 @@ void Canvas::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, void
         case 0: _t->documentStateChanged(); break;
         case 1: _t->selectionStateChanged(); break;
         case 2: _t->historyStateChanged((*reinterpret_cast< std::add_pointer_t<bool>>(_a[1])),(*reinterpret_cast< std::add_pointer_t<bool>>(_a[2]))); break;
-        case 3: _t->activeToolChanged((*reinterpret_cast< std::add_pointer_t<ToolType>>(_a[1]))); break;
-        case 4: _t->setTool((*reinterpret_cast< std::add_pointer_t<ToolType>>(_a[1]))); break;
-        case 5: _t->setStrokeColor((*reinterpret_cast< std::add_pointer_t<QColor>>(_a[1]))); break;
-        case 6: _t->setFillColor((*reinterpret_cast< std::add_pointer_t<QColor>>(_a[1]))); break;
-        case 7: _t->setPenWidth((*reinterpret_cast< std::add_pointer_t<int>>(_a[1]))); break;
-        case 8: _t->setSelectionScale((*reinterpret_cast< std::add_pointer_t<qreal>>(_a[1])),(*reinterpret_cast< std::add_pointer_t<qreal>>(_a[2]))); break;
-        case 9: _t->setSelectionRotation((*reinterpret_cast< std::add_pointer_t<qreal>>(_a[1]))); break;
-        case 10: _t->rotateSelectionBy((*reinterpret_cast< std::add_pointer_t<qreal>>(_a[1]))); break;
-        case 11: _t->moveSelectionBy((*reinterpret_cast< std::add_pointer_t<int>>(_a[1])),(*reinterpret_cast< std::add_pointer_t<int>>(_a[2]))); break;
-        case 12: _t->deleteSelection(); break;
-        case 13: _t->copySelection(); break;
-        case 14: _t->clearAll(); break;
-        case 15: _t->undo(); break;
-        case 16: _t->redo(); break;
-        case 17: _t->addLayer(); break;
-        case 18: _t->removeActiveLayer(); break;
-        case 19: _t->moveActiveLayerUp(); break;
-        case 20: _t->moveActiveLayerDown(); break;
-        case 21: _t->setActiveLayerById((*reinterpret_cast< std::add_pointer_t<QString>>(_a[1]))); break;
-        case 22: _t->moveSelectionToActiveLayer(); break;
+        case 3: _t->activeToolChanged((*reinterpret_cast< std::add_pointer_t<QString>>(_a[1]))); break;
+        case 4: _t->setSelectMode(); break;
+        case 5: _t->setTool((*reinterpret_cast< std::add_pointer_t<QString>>(_a[1]))); break;
+        case 6: _t->setStrokeColor((*reinterpret_cast< std::add_pointer_t<QColor>>(_a[1]))); break;
+        case 7: _t->setFillColor((*reinterpret_cast< std::add_pointer_t<QColor>>(_a[1]))); break;
+        case 8: _t->setPenWidth((*reinterpret_cast< std::add_pointer_t<int>>(_a[1]))); break;
+        case 9: _t->setSelectionScale((*reinterpret_cast< std::add_pointer_t<qreal>>(_a[1])),(*reinterpret_cast< std::add_pointer_t<qreal>>(_a[2]))); break;
+        case 10: _t->setSelectionRotation((*reinterpret_cast< std::add_pointer_t<qreal>>(_a[1]))); break;
+        case 11: _t->rotateSelectionBy((*reinterpret_cast< std::add_pointer_t<qreal>>(_a[1]))); break;
+        case 12: _t->moveSelectionBy((*reinterpret_cast< std::add_pointer_t<int>>(_a[1])),(*reinterpret_cast< std::add_pointer_t<int>>(_a[2]))); break;
+        case 13: _t->deleteSelection(); break;
+        case 14: _t->copySelection(); break;
+        case 15: _t->clearAll(); break;
+        case 16: _t->undo(); break;
+        case 17: _t->redo(); break;
+        case 18: _t->addLayer(); break;
+        case 19: _t->removeActiveLayer(); break;
+        case 20: _t->moveActiveLayerUp(); break;
+        case 21: _t->moveActiveLayerDown(); break;
+        case 22: _t->setActiveLayerById((*reinterpret_cast< std::add_pointer_t<QString>>(_a[1]))); break;
+        case 23: _t->moveSelectionToActiveLayer(); break;
         default: ;
         }
     }
@@ -203,7 +207,7 @@ void Canvas::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, void
             return;
         if (QtMocHelpers::indexOfMethod<void (Canvas::*)(bool , bool )>(_a, &Canvas::historyStateChanged, 2))
             return;
-        if (QtMocHelpers::indexOfMethod<void (Canvas::*)(ToolType )>(_a, &Canvas::activeToolChanged, 3))
+        if (QtMocHelpers::indexOfMethod<void (Canvas::*)(const QString & )>(_a, &Canvas::activeToolChanged, 3))
             return;
     }
 }
@@ -227,14 +231,14 @@ int Canvas::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 23)
+        if (_id < 24)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 23;
+        _id -= 24;
     }
     if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
-        if (_id < 23)
+        if (_id < 24)
             *reinterpret_cast<QMetaType *>(_a[0]) = QMetaType();
-        _id -= 23;
+        _id -= 24;
     }
     return _id;
 }
@@ -258,7 +262,7 @@ void Canvas::historyStateChanged(bool _t1, bool _t2)
 }
 
 // SIGNAL 3
-void Canvas::activeToolChanged(ToolType _t1)
+void Canvas::activeToolChanged(const QString & _t1)
 {
     QMetaObject::activate<void>(this, &staticMetaObject, 3, nullptr, _t1);
 }

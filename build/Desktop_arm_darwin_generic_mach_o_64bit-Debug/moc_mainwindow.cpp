@@ -42,14 +42,14 @@ template <> constexpr inline auto MainWindow::qt_create_metaobjectdata<qt_meta_t
         "chooseStrokeColor",
         "",
         "chooseFillColor",
+        "loadDocument",
+        "saveDocument",
+        "loadPlugin",
         "refreshUi",
         "onLayerSelectionChanged",
-        "setSelectTool",
-        "setLineTool",
-        "setPolylineTool",
-        "setEllipseTool",
-        "setRectangleTool",
-        "setPolygonTool"
+        "onToolSelectionChanged",
+        "index",
+        "refreshToolSelector"
     };
 
     QtMocHelpers::UintData qt_methods {
@@ -57,21 +57,21 @@ template <> constexpr inline auto MainWindow::qt_create_metaobjectdata<qt_meta_t
         QtMocHelpers::SlotData<void()>(1, 2, QMC::AccessPrivate, QMetaType::Void),
         // Slot 'chooseFillColor'
         QtMocHelpers::SlotData<void()>(3, 2, QMC::AccessPrivate, QMetaType::Void),
-        // Slot 'refreshUi'
+        // Slot 'loadDocument'
         QtMocHelpers::SlotData<void()>(4, 2, QMC::AccessPrivate, QMetaType::Void),
-        // Slot 'onLayerSelectionChanged'
+        // Slot 'saveDocument'
         QtMocHelpers::SlotData<void()>(5, 2, QMC::AccessPrivate, QMetaType::Void),
-        // Slot 'setSelectTool'
+        // Slot 'loadPlugin'
         QtMocHelpers::SlotData<void()>(6, 2, QMC::AccessPrivate, QMetaType::Void),
-        // Slot 'setLineTool'
+        // Slot 'refreshUi'
         QtMocHelpers::SlotData<void()>(7, 2, QMC::AccessPrivate, QMetaType::Void),
-        // Slot 'setPolylineTool'
+        // Slot 'onLayerSelectionChanged'
         QtMocHelpers::SlotData<void()>(8, 2, QMC::AccessPrivate, QMetaType::Void),
-        // Slot 'setEllipseTool'
-        QtMocHelpers::SlotData<void()>(9, 2, QMC::AccessPrivate, QMetaType::Void),
-        // Slot 'setRectangleTool'
-        QtMocHelpers::SlotData<void()>(10, 2, QMC::AccessPrivate, QMetaType::Void),
-        // Slot 'setPolygonTool'
+        // Slot 'onToolSelectionChanged'
+        QtMocHelpers::SlotData<void(int)>(9, 2, QMC::AccessPrivate, QMetaType::Void, {{
+            { QMetaType::Int, 10 },
+        }}),
+        // Slot 'refreshToolSelector'
         QtMocHelpers::SlotData<void()>(11, 2, QMC::AccessPrivate, QMetaType::Void),
     };
     QtMocHelpers::UintData qt_properties {
@@ -98,18 +98,16 @@ void MainWindow::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, 
         switch (_id) {
         case 0: _t->chooseStrokeColor(); break;
         case 1: _t->chooseFillColor(); break;
-        case 2: _t->refreshUi(); break;
-        case 3: _t->onLayerSelectionChanged(); break;
-        case 4: _t->setSelectTool(); break;
-        case 5: _t->setLineTool(); break;
-        case 6: _t->setPolylineTool(); break;
-        case 7: _t->setEllipseTool(); break;
-        case 8: _t->setRectangleTool(); break;
-        case 9: _t->setPolygonTool(); break;
+        case 2: _t->loadDocument(); break;
+        case 3: _t->saveDocument(); break;
+        case 4: _t->loadPlugin(); break;
+        case 5: _t->refreshUi(); break;
+        case 6: _t->onLayerSelectionChanged(); break;
+        case 7: _t->onToolSelectionChanged((*reinterpret_cast< std::add_pointer_t<int>>(_a[1]))); break;
+        case 8: _t->refreshToolSelector(); break;
         default: ;
         }
     }
-    (void)_a;
 }
 
 const QMetaObject *MainWindow::metaObject() const
@@ -131,14 +129,14 @@ int MainWindow::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 10)
+        if (_id < 9)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 10;
+        _id -= 9;
     }
     if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
-        if (_id < 10)
+        if (_id < 9)
             *reinterpret_cast<QMetaType *>(_a[0]) = QMetaType();
-        _id -= 10;
+        _id -= 9;
     }
     return _id;
 }

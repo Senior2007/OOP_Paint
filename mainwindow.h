@@ -1,15 +1,15 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
-#include <QActionGroup>
 #include <QListWidget>
 #include <QMainWindow>
 #include <QPushButton>
 #include <QSpinBox>
-#include <QToolBar>
 
 #include "canvas.h"
+#include "shape_registry.h"
 
+class QComboBox;
 class QDoubleSpinBox;
 
 class MainWindow : public QMainWindow {
@@ -21,38 +21,31 @@ public:
 private slots:
     void chooseStrokeColor();
     void chooseFillColor();
+    void loadDocument();
+    void saveDocument();
+    void loadPlugin();
     void refreshUi();
     void onLayerSelectionChanged();
-    void setSelectTool();
-    void setLineTool();
-    void setPolylineTool();
-    void setEllipseTool();
-    void setRectangleTool();
-    void setPolygonTool();
+    void onToolSelectionChanged(int index);
+    void refreshToolSelector();
 
 private:
-    void buildToolbar();
     QWidget* buildSidebar();
+    QWidget* buildToolGroup();
     QWidget* buildStyleGroup();
     QWidget* buildTransformGroup();
     QWidget* buildMovementGroup();
     QWidget* buildLayersGroup();
     QWidget* buildActionsGroup();
+    void buildToolbar();
     void connectSignals();
     void updateColorButton(QPushButton* button, const QColor& color);
     void refreshLayersList();
     void refreshSelectionControls();
 
+    ShapeRegistry* m_registry = nullptr;
     Canvas* m_canvas = nullptr;
-    QActionGroup* m_toolGroup = nullptr;
-    QAction* m_selectAction = nullptr;
-    QAction* m_lineAction = nullptr;
-    QAction* m_polylineAction = nullptr;
-    QAction* m_ellipseAction = nullptr;
-    QAction* m_rectangleAction = nullptr;
-    QAction* m_polygonAction = nullptr;
-    QAction* m_undoAction = nullptr;
-    QAction* m_redoAction = nullptr;
+    QComboBox* m_toolCombo = nullptr;
     QListWidget* m_layersList = nullptr;
     QPushButton* m_strokeColorButton = nullptr;
     QPushButton* m_fillColorButton = nullptr;
@@ -62,6 +55,8 @@ private:
     QSpinBox* m_rotationSpin = nullptr;
     QPushButton* m_rotateLeftButton = nullptr;
     QPushButton* m_rotateRightButton = nullptr;
+    QAction* m_undoAction = nullptr;
+    QAction* m_redoAction = nullptr;
     bool m_isRefreshingUi = false;
 };
 
